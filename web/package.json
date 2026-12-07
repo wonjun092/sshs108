@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:english": "node --test tests/english-speedrun.test.mjs",
+    "test:english": "node --test tests/english-speedrun.test.mjs tests/wednesday-quiz.test.mjs",
     "test:baepo": "tsx --test tests/baepo.test.ts",
     "test:baepo:integration": "tsx --test tests/baepo.integration.test.ts",
     "migrate:legacy": "tsx scripts/migrate-legacy.ts"

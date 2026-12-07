@@ -11,6 +11,7 @@ import {
   type BookKey,
 } from "./quiz-rules";
 import type { VocabularyQuestion } from "./vocabulary";
+import EnglishQuizNav from "./EnglishQuizNav";
 import styles from "./english.module.css";
 
 type Run = {
@@ -499,6 +500,7 @@ export default function EnglishQuiz({ isAuthenticated, sidebar }: { isAuthentica
       </header>
 
       <main className={styles.container}>
+        <EnglishQuizNav current="vocabulary" />
         <Setup key={setupRevision} bookKey={bookKey} visible={screen.kind === "setup"} onStart={(run) => setScreen({ kind: "quiz", run })} />
         {screen.kind === "quiz" && <ActiveQuiz bookKey={bookKey} run={screen.run} onFinish={finish} />}
         {screen.kind === "result" && (

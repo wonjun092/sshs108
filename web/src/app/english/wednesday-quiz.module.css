@@ -1,0 +1,213 @@
+.card {
+  --paper: #fff;
+  --ink: #22364a;
+  --muted: #546579;
+  --line: #d4dee6;
+  --tint: #f5f9fc;
+  --accent: #17648d;
+  --selected: #eaf5fc;
+  --right: #16653c;
+  --wrong: #a12e32;
+  margin: 15px 0;
+  padding: 30px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 4px 15px rgb(0 0 0 / 10%);
+  overflow-wrap: anywhere;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.55rem;
+}
+
+.intro, .submitNote {
+  margin: 8px 0 20px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.group, .markGroup {
+  min-width: 0;
+  padding: 0;
+  margin: 22px 0;
+  border: 0;
+}
+
+.group legend, .markGroup legend, .countRow label {
+  padding: 0;
+  font-weight: 700;
+}
+
+.group legend, .markGroup legend {
+  margin-bottom: 10px;
+}
+
+.card input:is([type="checkbox"], [type="radio"]) {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.selectAll, .chapter, .mode, .choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.selectAll {
+  width: fit-content;
+  margin-bottom: 10px;
+}
+
+.chapters, .modes, .choices {
+  display: grid;
+  gap: 8px;
+}
+
+.chapters {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.modes {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+
+.chapter, .mode, .choice {
+  padding: 10px 12px;
+  line-height: 1.5;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+
+:is(.chapter, .mode, .choice):has(input:checked) {
+  border-color: var(--accent);
+  background: var(--selected);
+}
+
+.mode { align-items: baseline; }
+.mode small { display: block; margin-top: 3px; color: var(--muted); }
+
+.countRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 20px 0;
+}
+
+.card .countRow input[type="number"] {
+  width: 85px;
+  margin: 0;
+  padding: 9px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.countRow span { color: var(--muted); font-size: .92rem; }
+
+.card .primary {
+  width: 100%;
+  padding: 13px 18px;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 7px;
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.primary:hover { filter: brightness(.92); }
+.primary:disabled { cursor: default; }
+
+.questions { list-style: none; padding: 0; margin: 0; }
+
+.question {
+  border-top: 1px solid var(--line);
+  padding: 22px 0;
+}
+
+.meta {
+  color: var(--accent);
+  font-size: .9rem;
+  font-weight: 700;
+}
+
+.card h3 {
+  margin: 8px 0 13px;
+  font-size: 1.08rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.passage {
+  margin: 0 0 15px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  white-space: pre-line;
+  line-height: 1.7;
+}
+
+.question textarea, .card .question input[type="text"] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  line-height: 1.5;
+  font: inherit;
+}
+
+.question textarea { resize: vertical; }
+.clozeHint { margin: 0 0 8px; color: var(--muted); font-size: .92rem; }
+.card :is(input, textarea, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.submitNote, .bottomScore { text-align: center; }
+
+.summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 18px 0 12px;
+  padding: 16px;
+  background: var(--selected);
+  border-radius: 7px;
+}
+
+.summary strong { color: var(--accent); font-size: 1.5rem; }
+.answerKey { margin: 12px 0; }
+.answerKey > div { display: grid; grid-template-columns: 5rem 1fr; gap: 8px; margin: 7px 0; }
+.answerKey dt { color: var(--muted); }
+.answerKey dd { margin: 0; white-space: pre-wrap; line-height: 1.5; }
+.markGroup { margin: 12px 0 0; }
+.markGroup label { display: inline-flex; margin-right: 8px; }
+.correct, .incorrect, .bottomScore { font-weight: 700; }
+.correct { color: var(--right); }
+.incorrect { color: var(--wrong); }
+
+@media (max-width: 700px) {
+  .card { padding: 20px; }
+  .chapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .card {
+    --paper: #19232e;
+    --ink: #e4edf4;
+    --muted: #b1c2cf;
+    --line: #526270;
+    --tint: #22303e;
+    --accent: #81cbfa;
+    --selected: #253e52;
+    --right: #93e5ad;
+    --wrong: #ffa9a6;
+    color-scheme: dark;
+  }
+}
