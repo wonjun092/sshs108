@@ -46,7 +46,7 @@ function Setup({ kind, onStart }: { kind: QuizKind; onStart: (questions: QuizQue
       <h2>{titles[kind]}</h2>
       <p className={styles.intro}>{mixed
         ? "Part 2 단어, 수업 자료의 내용 문제, 수업 내용을 바탕으로 새로 쓴 긴 지문의 빈칸 문제를 섞어 풉니다."
-        : "수업 자료에 나온 내용 문제를 원하는 단원별로 풀어 보세요."}</p>
+        : "단원을 선택한 뒤 한 문제씩 풀고, 답을 제출할 때마다 채점 결과를 확인하세요."}</p>
       <fieldset className={styles.group}>
         <legend>시험 범위</legend>
         <label className={styles.selectAll}>
@@ -99,6 +99,30 @@ function QuestionTitle({ question, index }: { question: QuizQuestion; index: num
   );
 }
 
+function AnswerReview({ question, answer, correct, onMark, modelAnswer = Boolean(onMark) }: {
+  question: QuizQuestion; answer: string; correct?: boolean; onMark?: (correct: boolean) => void; modelAnswer?: boolean;
+}) {
+  return (
+    <>
+      <dl className={styles.answerKey}>
+        <div><dt>내 답</dt><dd>{answer || "미응답"}</dd></div>
+        <div><dt>{modelAnswer ? "모범 답안" : "정답"}</dt><dd>{question.answer}</dd></div>
+      </dl>
+      {onMark ? (
+        <fieldset className={styles.markGroup}>
+          <legend>내 답 채점</legend>
+          {[true, false].map((value) => (
+            <label key={String(value)} className={styles.chapter}>
+              <input type="radio" name={`mark-${question.id}`} checked={correct === value} onChange={() => onMark(value)} />
+              {value ? "정답" : "오답"}
+            </label>
+          ))}
+        </fieldset>
+      ) : <p className={correct ? styles.correct : styles.incorrect}>{correct ? "정답" : "오답"}</p>}
+    </>
+  );
+}
+
 function AnswerKey({ questions, answers }: { questions: QuizQuestion[]; answers: Answers }) {
   const [marks, setMarks] = useState<Partial<Record<string, boolean>>>({});
   const results = questions.map((question) => {
@@ -118,22 +142,8 @@ function AnswerKey({ questions, answers }: { questions: QuizQuestion[]; answers:
         {results.map(({ question, answer, selfMark, correct }, index) => (
           <li key={question.id} className={styles.question}>
             <QuestionTitle question={question} index={index} />
-            <dl className={styles.answerKey}>
-              <div><dt>내 답</dt><dd>{answer || "미응답"}</dd></div>
-              <div><dt>{selfMark ? "모범 답안" : "정답"}</dt><dd>{question.answer}</dd></div>
-            </dl>
-            {selfMark ? (
-              <fieldset className={styles.markGroup}>
-                <legend>내 답 채점</legend>
-                {[true, false].map((value) => (
-                  <label key={String(value)} className={styles.chapter}>
-                    <input type="radio" name={`mark-${question.id}`} checked={correct === value}
-                      onChange={() => setMarks((previous) => ({ ...previous, [question.id]: value }))} />
-                    {value ? "정답" : "오답"}
-                  </label>
-                ))}
-              </fieldset>
-            ) : <p className={correct ? styles.correct : styles.incorrect}>{correct ? "정답" : "오답"}</p>}
+            <AnswerReview question={question} answer={answer} correct={correct}
+              onMark={selfMark ? (value) => setMarks((previous) => ({ ...previous, [question.id]: value })) : undefined} />
           </li>
         ))}
       </ol>
@@ -176,7 +186,92 @@ const AnswerField = memo(function AnswerField({ question, index, value, onAnswer
   );
 });
 
-function Attempt({ kind, questions, onReset }: { kind: QuizKind; questions: QuizQuestion[]; onReset: () => void }) {
+type AttemptProps = { questions: QuizQuestion[]; onReset: () => void };
+
+function ContentAttempt({ questions, onReset }: AttemptProps) {
+  const [index, setIndex] = useState(0);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [marks, setMarks] = useState<Partial<Record<string, boolean>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const review = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    (submitted ? review.current : heading.current)?.focus();
+  }, [index, submitted]);
+
+  if (index === questions.length) {
+    const score = Object.values(marks).filter((result) => result === true).length;
+    return (
+      <>
+        <h2 ref={heading} tabIndex={-1}>내용퀴즈 결과</h2>
+        <div className={styles.summary} role="status">최종 점수 <strong>{score} / {questions.length}</strong></div>
+        <details className={styles.reviewList}>
+          <summary>문항별 답지 보기</summary>
+          <ol className={styles.questions} aria-label="문항별 답지">
+            {questions.map((question, i) => (
+              <li className={styles.question} key={question.id}>
+                <QuestionTitle question={question} index={i} />
+                <AnswerReview question={question} answer={answers[question.id]?.trim() ?? ""} correct={marks[question.id]} modelAnswer={!question.choices} />
+              </li>
+            ))}
+          </ol>
+        </details>
+        <button type="button" className={styles.primary} onClick={onReset}>시험 범위 다시 선택</button>
+      </>
+    );
+  }
+
+  const question = questions[index];
+  const answer = answers[question.id] ?? "";
+  const correct = marks[question.id];
+  function mark(value: boolean) {
+    setMarks((previous) => ({ ...previous, [question.id]: value }));
+  }
+  function submit() {
+    if (submitted) return;
+    if (!answer.trim() || question.choices) mark(isCorrect(question, answer));
+    setSubmitted(true);
+  }
+  function next() {
+    if (correct === undefined) return;
+    setSubmitted(false);
+    setIndex(index + 1);
+  }
+
+  return (
+    <>
+      <h2 className={styles.questionHeading} ref={heading} tabIndex={-1}>
+        내용퀴즈 <span>문제 {index + 1} / {questions.length}</span>
+      </h2>
+      {submitted ? (
+        <>
+          <div className={styles.question} ref={review} tabIndex={-1} role="region" aria-label="제출한 답 채점">
+            <QuestionTitle question={question} index={index} />
+            <AnswerReview question={question} answer={answer.trim()} correct={correct} modelAnswer={!question.choices}
+              onMark={!question.choices && answer.trim() ? mark : undefined} />
+          </div>
+          <button type="button" className={styles.primary} disabled={correct === undefined} onClick={next}>
+            {index === questions.length - 1 ? "결과 보기" : "다음 문제"}
+          </button>
+        </>
+      ) : (
+        <>
+          <ol className={styles.questions} start={index + 1} aria-label="시험 문제">
+            <AnswerField question={question} index={index} value={answer}
+              onAnswer={(id, value) => setAnswers((previous) => ({ ...previous, [id]: value }))} />
+          </ol>
+          <div className={styles.answerActions}>
+            <button type="button" className={styles.primary} disabled={!answer.trim()} onClick={submit}>답안 제출</button>
+            {!answer.trim() && <button type="button" className={styles.skip} onClick={submit}>모르겠어요</button>}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+function MixedAttempt({ questions, onReset }: AttemptProps) {
   const [answers, setAnswers] = useState<Answers>({});
   const [submitted, setSubmitted] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -192,7 +287,7 @@ function Attempt({ kind, questions, onReset }: { kind: QuizKind; questions: Quiz
 
   return (
     <>
-      <h2 ref={heading} tabIndex={-1}>{titles[kind]}{submitted && " 답지"}</h2>
+      <h2 ref={heading} tabIndex={-1}>{titles.mixed}{submitted && " 답지"}</h2>
       {submitted ? (
         <>
           <AnswerKey questions={questions} answers={answers} />
@@ -216,10 +311,11 @@ function Attempt({ kind, questions, onReset }: { kind: QuizKind; questions: Quiz
 
 function Session({ kind }: { kind: QuizKind }) {
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const Attempt = kind === "content" ? ContentAttempt : MixedAttempt;
   return (
     <section className={styles.card}>
       <div hidden={questions.length > 0}><Setup kind={kind} onStart={setQuestions} /></div>
-      {questions.length > 0 && <Attempt kind={kind} questions={questions} onReset={() => setQuestions([])} />}
+      {questions.length > 0 && <Attempt questions={questions} onReset={() => setQuestions([])} />}
     </section>
   );
 }
